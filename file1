@@ -1,0 +1,119 @@
+import streamlit as st
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+
+# -------------------------------
+# Generate Synthetic Data
+# -------------------------------
+np.random.seed(42)
+
+def generate_data(n=100):
+    data = pd.DataFrame({
+        "transport": np.random.choice(["car", "bus", "bike", "walk"], n),
+        "energy_kwh": np.random.uniform(5, 30, n),
+        "diet": np.random.choice(["meat", "vegetarian", "vegan"], n),
+        "shopping": np.random.choice(["low", "medium", "high"], n)
+    })
+    return data
+
+df = generate_data()
+
+# -------------------------------
+# Carbon Footprint Calculation
+# -------------------------------
+def calculate_footprint(row):
+    transport_emission = {
+        "car": 2.5,
+        "bus": 1.0,
+        "bike": 0.1,
+        "walk": 0.0
+    }
+
+    diet_emission = {
+        "meat": 2.0,
+        "vegetarian": 1.0,
+        "vegan": 0.5
+    }
+
+    shopping_emission = {
+        "low": 0.5,
+        "medium": 1.0,
+        "high": 2.0
+    }
+
+    total = (
+        transport_emission[row["transport"]] +
+        diet_emission[row["diet"]] +
+        shopping_emission[row["shopping"]] +
+        (row["energy_kwh"] * 0.2)
+    )
+
+    return total
+
+df["carbon_footprint"] = df.apply(calculate_footprint, axis=1)
+
+# -------------------------------
+# Sustainability Score
+# -------------------------------
+def sustainability_score(footprint):
+    score = max(0, 100 - (footprint * 10))
+    return round(score, 2)
+
+df["score"] = df["carbon_footprint"].apply(sustainability_score)
+
+# -------------------------------
+# Streamlit UI
+# -------------------------------
+st.title("🌍 Sustainable Lifestyle Tracker")
+
+st.write("Track and analyze your lifestyle impact on the environment.")
+
+st.subheader("📊 Sample Data")
+st.dataframe(df.head())
+
+# -------------------------------
+# User Input
+# -------------------------------
+st.subheader("🧾 Enter Your Daily Activity")
+
+transport = st.selectbox("Transport Type", ["car", "bus", "bike", "walk"])
+energy = st.slider("Energy Usage (kWh)", 1, 50, 10)
+diet = st.selectbox("Diet Type", ["meat", "vegetarian", "vegan"])
+shopping = st.selectbox("Shopping Level", ["low", "medium", "high"])
+
+if st.button("Calculate"):
+    user_data = {
+        "transport": transport,
+        "energy_kwh": energy,
+        "diet": diet,
+        "shopping": shopping
+    }
+
+    user_df = pd.DataFrame([user_data])
+    user_df["carbon_footprint"] = user_df.apply(calculate_footprint, axis=1)
+    user_df["score"] = user_df["carbon_footprint"].apply(sustainability_score)
+
+    st.success(f"🌱 Carbon Footprint: {user_df['carbon_footprint'][0]:.2f}")
+    st.success(f"⭐ Sustainability Score: {user_df['score'][0]} / 100")
+
+# -------------------------------
+# Visualization
+# -------------------------------
+st.subheader("📈 Carbon Footprint Distribution")
+
+fig, ax = plt.subplots()
+ax.hist(df["carbon_footprint"], bins=20)
+ax.set_xlabel("Carbon Footprint")
+ax.set_ylabel("Frequency")
+
+st.pyplot(fig)
+
+# -------------------------------
+# Export to Excel
+# -------------------------------
+st.subheader("📥 Download Data")
+
+if st.button("Export to Excel"):
+    df.to_excel("sustainable_lifestyle_data.xlsx", index=False)
+    st.success("Data exported successfully!")
